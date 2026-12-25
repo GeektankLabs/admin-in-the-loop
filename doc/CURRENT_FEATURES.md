@@ -3,9 +3,8 @@
 **AI assists, Admin decides.** This guide describes the development snapshot
 on the `geco91/main` fork, based on application commit
 [`7ea62dc`](https://github.com/geco91/admin-in-the-loop/commit/7ea62dce6e501163d937cf7447ee9b2fecdb3338).
-It is not a new tagged release or a claim that upstream has merged the fork.
-The older v0.9.23 tag does not contain later improvements. For the German
-operating guide and full technical details see the [README](../README.md),
+The contribution was merged into upstream in [PR #2](https://github.com/GeektankLabs/admin-in-the-loop/pull/2). It is not a new tagged release.
+The older v0.9.23 tag does not contain later improvements. For the main introduction and German technical operating reference see the [README](../README.md),
 [operations and MCP reference](../tests/Local_Integration_README.md), and
 [versioned changelog](../CHANGELOG.md). Historical test reports and images
 describe their own version, not a fresh native-platform acceptance.

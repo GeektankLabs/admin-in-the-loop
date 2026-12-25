@@ -8,358 +8,322 @@
 
 **AI assists, Admin decides.**
 
-Admin in the Loop vermittelt zwischen AI-Vorschlägen und einem vom Menschen
-bedienten Terminal. Die AI stellt Command-Vorschläge bereit; der Admin prüft und
-genehmigt den exakten Text vor der Übergabe ans Terminal. Terminalausgabe wird
-separat ausgewählt, geprüft und erst nach einer weiteren Freigabe an die AI
-weitergegeben. Das Terminal bleibt unabhängig manuell bedienbar.
+Admin in the Loop connects AI-proposed commands with a human-operated terminal.
+The operator reviews and approves the exact command text before it is sent to
+the terminal. Selected output is reviewed separately and shared with the AI
+only after a second explicit approval. The terminal remains independently
+usable by the operator.
 
-## Aktuelle persönliche Testversion
+![Admin in the Loop command review in the three-column interface](doc/assets/review-sides/code.png)
 
-**v0.9.38 ist die aktuelle Entwicklungsversion auf `geco91/main`.**
-Der Fork ist noch nicht mit dem Original-Repository zusammengeführt.
-Eine kompakte englische Übersicht für Anwender und Upstream-Maintainer
-(Feature-Matrix, Upgrade- und Prüfhinweise) steht in
-[Current feature guide (v0.9.38)](doc/CURRENT_FEATURES.md).
-Rechts lädt **Letzten Befehl laden** den zuletzt zur Review übernommenen
-MCP-Befehl in seiner ursprünglichen Fassung. Die Aktion ersetzt die aktuelle
-Review und verwirft eine Rücklage und eine offene Rückgabe. Die neue Review
-benötigt eine eigene Freigabe. Die Funktion ist nur für den zuletzt
-bestätigt übernommenen MCP-Vorschlag in derselben Bridge-Bindung verfügbar,
-solange der Vorschlag nicht abgelaufen ist und keine Übernahme oder
-Übertragung läuft. Im Terminalmodus muss außerdem die lokale Sitzung bereit
-sein. Sie ist kein persistenter Verlauf und führt nichts automatisch aus.
+*Screenshot of the actual Linux Tk application, illustrating the review layout
+in v0.9.14. The example command was analyzed, not executed; no external AI was
+connected. The newer UI supports both English and German and has additional
+controls. See [review layout](doc/REVIEW_LAYOUT.md) for more examples.*
 
-Das Hauptfenster wird vor der automatischen Wiederherstellung der Bridge-Verbindung aufgebaut.
-Im lokalen Terminal setzt AITL `HOME` aus dem Betriebssystemkonto. Der Suchpfad
-für die Shell enthält nach `/usr/bin` und `/bin` auch `~/.local/bin` und `~/bin`.
+## Current development version
 
-Der allgemeine MCP-Abruf liefert nur die zuletzt geteilte Ausgabe, solange sie
-zur Abholung bereitsteht. Nach dem Versand der Antwort entfernt die Bridge den
-Text aus ihrer Datenbank. Der normale MCP-Aufruf reicht auch mit bestehenden
-Connectors. Ältere noch offene Freigaben sind bis zum Ablauf gezielt per Ausgabe- oder
-Vorschlags-ID abrufbar. Beim Update bereinigt die Bridge bereits bestätigte Texte.
-Ist der gespeicherte lokale Qubes-Port belegt, versucht die Wiederherstellung
-einmal einen freien lokalen Ausweichport zum selben Ziel und Bridge-Port.
-Der vorhandene Listener bleibt unangetastet; gespeicherte Adresse, HTTP-Host,
-Kopplung und TLS-Pin bleiben erhalten. Der Ausweichport gilt nur für die Sitzung.
-Eigene Dual-Stack-Listener werden korrekt erkannt. Bei fehlgeschlagener Recovery
-steht der konkrete Fehlercode direkt im Status und der Fehlergrund vor der Anleitung.
-Die Qubes-Wiederherstellung versucht unterbrochene eigene Weiterleitungen
-höchstens zweimal zusätzlich neu aufzubauen. Versuch, Wartezeit und endgültiger
-Fehler bleiben sichtbar; fremde oder nicht sicher zuordenbare Prozesse werden
-nicht beendet. Wurde die gesamte App beendet, muss sie erneut gestartet werden.
-Die Oberfläche unterstützt Deutsch und Englisch. Bei deutscher Systemlocale
-startet sie auf Deutsch, sonst auf Englisch. Unten im Fenster lässt sich
-„Systemstandard“, „Deutsch“ oder „English“ speichern; die Auswahl gilt nach
-dem nächsten App-Start. Eine laufende Review bleibt dabei erhalten.
-Ein weiterer Command-Vorschlag bei offener Command-Review wird hellorange
-angezeigt. UI und Bridge melden beide 0.9.38. Bestehende Einzeldatei-Installationen mit
-`python3 admin_in_the_loop.py update geco91` aktualisieren und die jeweilige App
-bzw. Bridge anschließend selbst neu starten. Die Downloadsektion unterscheidet den aktuellen Entwicklungsstand vom älteren Tag v0.9.23.
-Links im Terminalbereich wird die Rückgabeprüfung eingestellt, rechts im AI-Bereich
-die Befehlsprüfung. Die Mitte bleibt für Code/Ausgabe und die passenden Prüfreiter
-mit Ampel und Befundzahl frei. [Echte Beispielansichten](doc/REVIEW_LAYOUT.md).
-Der Stand bündelt außerdem sh-guard, überarbeitete Verbindungseinrichtung,
-erneutes Prüfen desselben Command-Outputs und Maus-Kontextmenüs. Änderungen
-stehen im [Changelog](CHANGELOG.md).
+**v0.9.38** is the current documented development version of the application
+and embedded bridge. The changes from the fork were merged into the upstream
+project in [PR #2](https://github.com/GeektankLabs/admin-in-the-loop/pull/2).
+This is a development snapshot, not a new tagged release.
 
-Ohne geöffnetes Terminal startet die App im **Zwischenablage-Modus**: AI-Vorschläge
-lassen sich bereits übernehmen, prüfen, bearbeiten und ausdrücklich in die
-Zwischenablage kopieren. Kein Hinweis fordert dafür zum Öffnen des Terminals auf.
-Sobald das Terminal verbunden ist, werden **Terminal** und **Letzter Command**
-als Standard für neue Vorgänge gewählt. Bei Terminaltrennung gilt wieder
-Zwischenablage. Eine laufende Kopierprüfung wird beim Öffnen der Shell nicht
-automatisch zur Terminalfreigabe.
+- **Reviewed command and output workflow:** independent review selections,
+  optional sh-guard command analysis, character/byte inspection and editing.
+  Every transfer requires a separate explicit approval.
+- **Clipboard mode:** review, edit and explicitly copy AI proposals without
+  opening a terminal; review and deliberately share clipboard output.
+  Terminal and clipboard are separate destinations, not automatic execution.
+- **Load last command:** create a fresh review from the original text of the
+  last acknowledged MCP proposal from the same unexpired bridge binding.
+  Available only while no take/send is in flight and the chosen destination
+  is ready. This replaces the local review, discards a parked stage and waives
+  the open return. A new approval is mandatory; it is not automatic retry or
+  persistent history.
+- **Connection recovery:** the main window appears before bridge recovery.
+  Reuse saved credentials and TLS pins, with visible progress and actionable
+  failures. Owned Qubes forwarders use bounded retries, recognize dual-stack
+  listeners and can use one session-only alternative local port for an eligible
+  conflict; foreign listeners are never taken over or terminated.
+- **Output retrieval:** the MCP bridge serves the latest shared output while
+  pending, or a particular still-pending item by ID. After successful response
+  writing the text is removed from the database, while status metadata lives
+  until normal expiry. Detected write failures allow a retry; a response lost
+  after writing requires the operator to share again.
+- **Terminal and UI:** in-memory Bash history, OS-account HOME and user program
+  paths after the system paths; English/German based on locale or a stored
+  preference. A second pending proposal is orange, never silently substituted.
 
-**Ausgabebereich → Zwischenablage** und das Ziel für AI-Vorschläge sind gekoppelt.
-Diese Auswahl gilt deshalb auch bei geöffnetem Terminal: AI-Vorschläge werden
-nur mit **In Zwischenablage kopieren** übernommen und nicht ins Terminal gesendet.
-Ein Wechsel bei offenem Command erzeugt einen neuen Review; alte Freigaben gelten
-nicht mehr. Während Übernahme oder Zustellung ist die Moduswahl gesperrt.
-Zeilenbereiche bzw. **Letzter Command** schalten zurück zum Terminalmodus.
+The [current feature guide](doc/CURRENT_FEATURES.md) explains the complete
+feature set, upgrade workflow, limits and tests. The
+[versioned changelog](CHANGELOG.md) preserves earlier development history.
 
-Links liest **Prüfen →** den aktuellen Zwischenablagetext zur Rückgabe an die AI.
-Erst nach Prüfung und ausdrücklicher Freigabe wird er geteilt. Die Rückgabe ist
-standardmäßig unabhängig vom letzten Command; dessen offene Rückgabe bleibt
-erhalten. Kopieren an die Zwischenablage hängt kein automatisches finales Return
-an. Ohne zuvor aus der App freigegebenen Command zeigt **Letzter Command** einen
-Hinweis; für manuelle Terminalausgaben einen Zeilenbereich wählen.
+<a id="herunterladen-und-ausprobieren"></a>
 
-Nur Text bis 64 KiB innerhalb des bestehenden Nachrichtenlimits; unsichtbare
-Steuerzeichen einschließlich Tabs werden wie bei Terminalrückgaben abgewiesen.
-Unter Qubes muss der Text vorher in die lokale Zwischenablage des App-Qubes
-übertragen werden. Bilder und Dateien werden nicht übernommen.
+## Download and try it
 
-Für die Modusänderung genügt das Controller-Update. Die enthaltene
-Tunnelkorrektur benötigt eine Bridge ab v0.9.20; ältere Bridges mit demselben
-State-Verzeichnis neu starten. Gespeicherte Kopplung und Credentials bleiben erhalten. [Details und Prüfnachweis](doc/RELEASE_V0.9.22.md).
+**Current v0.9.38 program snapshot:**
+[Download the Python file from the pinned upstream commit](https://raw.githubusercontent.com/GeektankLabs/admin-in-the-loop/7ea62dce6e501163d937cf7447ee9b2fecdb3338/admin_in_the_loop.py) ·
+[Download upstream main as a ZIP](https://github.com/GeektankLabs/admin-in-the-loop/archive/refs/heads/main.zip).
 
-## Herunterladen und ausprobieren
-
-**Entwicklungsstand v0.9.38 (geco91/main):**
-[Python-Datei aus dem geprüften Programmcommit](https://raw.githubusercontent.com/geco91/admin-in-the-loop/7ea62dce6e501163d937cf7447ee9b2fecdb3338/admin_in_the_loop.py) ·
-[Aktueller Quellstand als ZIP](https://github.com/geco91/admin-in-the-loop/archive/refs/heads/main.zip).
-
-Die einzelne Python-Datei genügt für Controller und Bridge; das ZIP enthält
-zusätzlich die Dokumentation und Tests. Der feste Commit enthält den in
-dieser Anleitung beschriebenen Programmstand. `main` kann sich weiterentwickeln.
-
-In einem eigenen, leeren Verzeichnis herunterladen und die Version prüfen:
+The Python file contains the controller, GUI, PTY helper and separate
+headless bridge mode. The repository ZIP also contains tests and documentation.
+Download into a dedicated, empty directory, then check the version:
 
 ```bash
 curl --fail --location --proto '=https' --tlsv1.2 \
-  https://raw.githubusercontent.com/geco91/admin-in-the-loop/7ea62dce6e501163d937cf7447ee9b2fecdb3338/admin_in_the_loop.py \
+  https://raw.githubusercontent.com/GeektankLabs/admin-in-the-loop/7ea62dce6e501163d937cf7447ee9b2fecdb3338/admin_in_the_loop.py \
   --output admin_in_the_loop.py
 python3 admin_in_the_loop.py --version
 # Admin in the Loop 0.9.38
 python3 admin_in_the_loop.py
 ```
 
-Der ältere getaggte Stand [v0.9.23](https://github.com/geco91/admin-in-the-loop/tree/v0.9.23)
-ist weiterhin verfügbar ([Python-Datei](https://raw.githubusercontent.com/geco91/admin-in-the-loop/refs/tags/v0.9.23/admin_in_the_loop.py),
+The older [v0.9.23 fork tag](https://github.com/geco91/admin-in-the-loop/tree/v0.9.23)
+remains available ([Python file](https://raw.githubusercontent.com/geco91/admin-in-the-loop/refs/tags/v0.9.23/admin_in_the_loop.py),
 [ZIP](https://github.com/geco91/admin-in-the-loop/archive/refs/tags/v0.9.23.zip)),
-enthält jedoch nicht die nachfolgenden Funktionen. Es wird kein neuer Tag
-oder Upstream-Release behauptet.
+but lacks the subsequent features. The pinned program commit and the moving
+main branch are distinct.
 
-Python ≥ 3.11, Tkinter und ein Systemterminal müssen vorhanden sein; für
-Remote-TLS zusätzlich `cryptography`. Debian-Paketbefehle stehen unter
-[Voraussetzungen](#voraussetzungen). Unter Qubes wird der Controller im
-vorgesehenen App-Qube gestartet.
+Python ≥ 3.11, Tkinter and a system terminal are required; remote TLS also uses
+`cryptography`. See [requirements](#requirements).
 
-## Einfach aktualisieren
+<a id="einfach-aktualisieren"></a>
 
-App schließen, dann im Verzeichnis der heruntergeladenen Datei ausführen:
+## Update an existing installation
+
+Close the app, then run one of these commands from the directory containing the
+downloaded file:
 
 ```bash
-# Original-Repository GeektankLabs, main
+# Original repository, main
 python3 admin_in_the_loop.py update
 
-# Fork, weiterhin main — für diesen Entwicklungsstand geco91 verwenden
+# Fork, main
 python3 admin_in_the_loop.py update geco91
 
-# Ausdrücklich einen Entwicklungsbranch dieses Forks ausprobieren
-python3 admin_in_the_loop.py update geco91 feature/mein-branch
+# Explicit development branch of the fork
+python3 admin_in_the_loop.py update geco91 feature/my-branch
 ```
 
-`--update` funktioniert genauso wie `update`. Ohne Nutzernamen gilt immer
-`GeektankLabs/admin-in-the-loop`; der Repo-Name bleibt gleich. Ohne Branch gilt
-`main`. Die Quelle wird nicht dauerhaft umgestellt: Für weitere Updates aus
-einem Fork dessen Namen wieder angeben. Der Entwicklungsbranch muss existieren.
+`--update` is equivalent to `update`. The default is always
+`GeektankLabs/admin-in-the-loop` and `main`; the selected source is not stored,
+so specify the fork each time you want to use it.
 
-Das Update prüft Python-Syntax sowie übereinstimmende App-/Bridge-Versionen,
-führt den Download dabei nicht aus und ersetzt nur die Anwendungsdatei atomar.
-`admin_in_the_loop.py.bak` enthält die unmittelbar vorherige Datei. Gleicher
-Dateiinhalt wird nicht erneut geschrieben. Einstellungen, Verbindungen und
-installierte Prüftools werden nicht überschrieben. App und gegebenenfalls eine
-separat laufende Bridge anschließend neu starten; diese werden nicht automatisch
-beendet oder aktualisiert. Bei getrennten Qubes die jeweilige Kopie aktualisieren.
+The updater checks Python syntax and matching application/bridge versions
+without executing the download, atomically replaces only the application file
+and retains the previous file as `admin_in_the_loop.py.bak`. Identical content
+is not rewritten. Existing settings, pairings and installed review tools are
+not overwritten. Restart the controller and any separately running bridge
+yourself; update both copies when deployed in different Qubes.
 
-Ohne ausdrücklich angegebenen Branch wird eine ältere Versionsnummer abgelehnt.
-Das Original kann hinter dem Fork liegen. Mit beiden Parametern ist auch ein
-bewusster Wechsel auf einen älteren Branch möglich. Die Python-Datei aus diesem
-Branch kann weniger Funktionen besitzen; die Sicherung erlaubt die Rückkehr.
-Updates vertrauen dem ausgewählten GitHub-Konto und Branch über HTTPS. Syntax-
-und Versionsprüfung sind keine Signaturprüfung oder Sicherheitsbewertung des Codes.
-Lokale Änderungen an der Anwendungsdatei werden im Backup gesichert und ersetzt.
-Bei einem Git-Checkout stattdessen den üblichen Git-Workflow verwenden.
+Without an explicit branch, a downgrade is refused. Specifying a branch can
+deliberately select an older version; the backup permits a file-level rollback.
+This is not a signature check or security review of the source. It trusts
+the selected GitHub account and branch over HTTPS. Review local changes before
+updating; use the normal Git workflow for a source checkout.
+See the [original updater notes](doc/RELEASE_V0.9.15.md).
 
-[Veröffentlichungsumfang und Prüfnachweis](doc/RELEASE_V0.9.18.md)
+## Operator workflow
 
-### Tunnel nach Ruhezustand oder erneutem App-Start prüfen
+### Review commands and output
 
-Nach „Controller-Kontakt: Kopplung bestätigt“ prüft die Bridge ihren konfigurierten
-Tunnel frisch im Hintergrund. Ein gesunder eigener Client läuft weiter. Bei
-behebbarem Ausfall wird einmal mit den gespeicherten Werten neu gestartet,
-höchstens ein solcher Wiederanlauf innerhalb von 30 Sekunden. Key-/Rechtefehler
-und Provider-Drosselung lösen dabei keinen Neustart aus. Eine neue Kopplung
-oder das erneute Eingeben des Runtime Keys ist für die Wiederherstellung nicht nötig.
+The left panel controls output review and the right panel command review;
+the center displays code/output and relevant review-result tabs. The operator
+can examine exact bytes, edit content, and decide whether to share or transfer
+it. Editing or changing destinations invalidates the previous review approval.
+The optional static sh-guard reviewer is disabled by default; enabling it is
+an explicit, stored preference. It supports the pinned v0.1.10 external binary
+but does not guarantee safety. [Review layout](doc/REVIEW_LAYOUT.md) ·
+[sh-guard setup](doc/SH_GUARD.md).
 
-Der Controller beobachtet den Remote-Tunnel weiter, auch nachdem „verbunden“
-erreicht wurde. Ein alter Erfolgsstatus bleibt dadurch nicht unbegrenzt grün.
-Ein erfolgreicher Providerkontakt darf höchstens 90 Sekunden zurückliegen;
-der Client muss einen aktuellen, fehlerfreien Status liefern. Dies belegt
-weiterhin nicht, dass die Werkzeuge in einem konkreten AI-Chat geladen sind.
+### Clipboard versus terminal
 
-**Für diese Erweiterung Controller und Bridge aktualisieren und die Bridge
-einmal neu starten.** Bei einer alten Bridge ohne Updatefunktion die neue
-Python-Datei herunterladen und anschließend mit dem bisherigen Bridge-Startbefehl
-und demselben State-Verzeichnis starten. Fingerprint, Kopplung und gespeicherte
-Tunnelwerte werden dabei weiterverwendet. [Ablauf und Grenzen](doc/RELEASE_V0.9.18.md).
+Without an open terminal, the app defaults to **Clipboard** for proposals and
+output. A proposal can still be taken into review, edited and explicitly copied.
+Once a terminal connects, the defaults for new work are **Terminal** and
+**Last command**; disconnecting restores the clipboard default. An existing
+clipboard review is not silently retargeted.
 
-### Frühere Terminalbefehle mit Pfeiltasten aufrufen
+Selecting the clipboard output area also sets the proposal destination to
+clipboard, even if a terminal is open. Copying is explicit, never sends a
+final Return or executes the command. An explicit mode change during an open
+command creates a new review, invalidating the old approval; mode selection is
+disabled during take or delivery. Selecting a terminal line range or Last
+command returns to terminal mode.
 
-Im geöffneten Terminal ruft **Pfeil hoch** frühere Shellbefehle auf; **Pfeil runter**
-geht wieder vorwärts bis zur aktuellen Eingabe. Erst Enter führt die bearbeitete
-Zeile aus. Manuelle und bereits freigegebene Befehle verwenden dieselbe Bash-History.
+Output review reads the current clipboard text only on the explicit review
+action; the operator reviews and approves it separately before sending it to the
+AI. It is normally unbound from the last command, so an open terminal return
+remains open. Without a previously approved terminal command, Last command
+explains that no command-bound output exists; use a line range for manual output.
 
-Die History hält höchstens 1000 Einträge im Speicher der jeweiligen Shell.
-Sie wird nicht auf Festplatte gespeichert und nicht aus der persönlichen
-`.bash_history` importiert. Ein neues Terminal startet leer; bisherige Eingaben
-aus Versionen ohne History können nicht nachträglich übernommen werden.
-Direkt aufeinanderfolgende Duplikate und Zeilen mit führendem Leerzeichen werden
-nicht aufgenommen. Bash-History-Ersetzungen wie `!!` sind ausgeschaltet.
-Nach dem Update ein neues Terminal öffnen, damit diese Startkonfiguration gilt.
+Unicode text up to 64 KiB is accepted within the message-size limits; unsupported
+control characters, including tabs, are rejected. Under Qubes the text first
+has to reach the clipboard of the app Qube. Images and files are not included.
+See [clipboard mode details](doc/RELEASE_V0.9.22.md).
 
-### Vorschlag vorhanden, aber „Prüfen“ ausgegraut?
+### When Review is disabled
 
-Der Status benennt den aktuellen Sperrgrund. Im **Terminalmodus** muss das
-lokale Terminal verbunden sein. Im **Zwischenablage-Modus** ist keine Shell
-erforderlich: Ein Vorschlag lässt sich bereits übernehmen, bearbeiten und
-bewusst kopieren. Das Öffnen des Terminals oder des Reviews führt nichts aus.
+The status indicates the actual reason. In terminal mode a local terminal must
+be connected; clipboard mode works without one. A take/send operation or an
+active command review blocks another take. Another pending proposal appears
+orange, not as a replacement. Approve or discard the active command, or
+deliberately leave an output review before taking a new proposal. Opening a
+terminal or review never executes the proposed command.
 
-Eine laufende Übernahme/Übertragung oder ein aktiver Commandreview sperrt
-weitere Übernahmen. Ein weiterer wartender Vorschlag wird hellorange angezeigt,
-ersetzt aber den offenen Review nicht. Einen aktiven Commandreview zuerst
-freigeben oder verwerfen; eine offene Ausgabeprüfung kann bewusst verlassen
-werden. **Letzten Befehl laden** ist davon getrennt: eine explizite neue Review,
-keine Wiederholung der früheren Freigabe.
+### Terminal history
 
-Die Anwendung bleibt ein früher MVP, keine Abnahme für kritische Infrastruktur.
-„Konzept V0.7“, „MVP 0.8“ und der alte v0.0.1-Veröffentlichungsentwurf sind
-historische Stände. Die Runtime-Versionsquelle ist `APP_VERSION` in
-`admin_in_the_loop.py`; die eingebettete Bridge führt dieselbe Version separat.
+Use Up/Down in the shell to recall previous commands; Enter is required to
+execute the edited line. Manual and approved commands share Bash history,
+limited to 1,000 entries in memory per shell. No persistent history file is
+read or written; new terminals start empty. Consecutive duplicates and lines
+with leading spaces are excluded, and Bash history expansion is disabled.
+The shell uses HOME from the actual OS account and includes
+`~/.local/bin` and `~/bin` after `/usr/bin` and `/bin`.
 
-Hosted ChatGPT-Work, offizielles Tunnelbinary und native Desktop-Abnahmen bleiben
-offene separate Schritte; der aktuelle Verbindungs-Prüfnachweis steht in
-[CONNECTION_UX.md](doc/CONNECTION_UX.md). Die Mac-Vorschau ist
-nicht integriert. Der optionale sh-guard-Reviewer bleibt beim Erststart aus;
-die bewusste Aktivierung wird gespeichert. Installation und lokale Analyse sind
-mit gepinnten v0.1.10-Binaries integriert; siehe [sh-guard-Anleitung und Prüfnachweise](doc/SH_GUARD.md).
+### Recover the bridge and tunnel
 
-Der [Testbericht vom 30. September 2026](tests/MVP_0.8_TEST_REPORT.md) dokumentiert
-damalige Linux-/Ubuntu-Prüfungen. Er belegt keine aktuelle native macOS- oder
-Debian-Desktop-Abnahme und keinen echten ChatGPT-/OpenAI-Round-Trip. Eine lokale
-Bereitschaftsmeldung ist kein Nachweis, dass der gewünschte AI-Chat verbunden ist.
+After an authenticated controller contact, the bridge checks its configured
+tunnel in the background. A healthy own client continues running. A recoverable
+failure may be restarted with the saved configuration, with at most one restart
+per 30 seconds; credential/permission errors and provider throttling do not
+trigger a restart. No fresh pairing or runtime-key entry is needed for routine
+recovery. The controller monitors the tunnel after the initial success; a
+successful provider contact must be within 90 seconds and a fresh error-free
+status is needed. A ready tunnel is not proof of tools loaded in the intended
+AI chat.
 
-Der [bebilderte Qubes-Verbindungsablauf](doc/CONNECTION_UX.md) zeigt die fünf Schritte,
-Wiederherstellung und Fehlerhilfe aus der aktuellen Oberfläche.
+Qubes recovery additionally uses at most two retries for eligible interrupted
+owned forwarders, tracks a concrete error code and shows retry progress. One
+free alternative local port may be tried for an eligible collision; it is
+session-only, preserves the target Qube/bridge port, HTTP host, TLS identity
+and pin, and never modifies a foreign listener. Uncertain ownership, pin and
+authentication errors fail closed. A completely stopped app or external bridge
+requires a deliberate restart.
 
-## Sicherheitsmodell in Kürze
+An expired chat code may be renewed once after confirmed recovery. The operator
+must deliberately share the new code with the intended chat. The
+[connection guide](doc/CONNECTION_UX.md) illustrates the five setup steps;
+its screenshots represent the documented historical UI.
 
-- **Zwei getrennte Freigaben:** Command ins Terminal und ausgewählten Output an
-  die AI. Ein eingegangener Vorschlag bedeutet nicht, dass er ausgeführt wurde.
-- **Gebundener Review:** Freigaben beziehen sich auf den konkreten Snapshot und
-  den jeweiligen Terminal-/Bridge-Empfänger. Bearbeitung oder Verbindungswechsel
-  macht alte Freigaben ungültig; sie werden nach Neustart nicht wiederhergestellt.
-- **Begrenzter AI-Zugang:** Die separate Bridge stellt MCP-Tools für Vorschläge,
-  Status, freigegebenen Output und Präferenzen bereit. Sie bietet der AI keine
-  Shell-, Datei- oder direkten Terminal-Lesetools und keine Freigabeaktion.
-- **Keine automatische Command-Wiederholung:** Bei ungewisser Terminalzustellung
-  wird ein Command nicht automatisch erneut übertragen.
+## Security model
 
-Menschliche Zustimmung ist keine Garantie für sichere Shellcommands. Commands
-können selbst Dateien lesen, löschen oder Daten versenden. Automatische
-Secret-Redaction ist nicht integriert. Die optionale statische Commandanalyse
-unterstützt den Review, garantiert aber keine sichere Einstufung. Ausgewählter Output kann Secrets enthalten; Ausgabeintervalle sind
-keine verifizierten Commandgrenzen oder Exitcodes.
+- **Two independent approvals:** exact command into the terminal and selected
+  output back to the AI. A received proposal does not mean it ran.
+- **Bound review:** approvals bind a specific snapshot, terminal destination
+  and bridge context. Editing or changing a connection invalidates old
+  approvals, which are not restored on restart.
+- **Limited AI access:** the bridge provides MCP tools for proposals, status,
+  approved output, preferences and withdrawal. No direct shell, files, raw
+  terminal reads or approval action is exposed to the AI.
+- **No automatic command replay:** uncertain command delivery never results in
+  an automatic retry. An identical approved output upload may be retried only
+  within the original binding and validity limits.
+- **No security guarantee from reviews:** commands can read or destroy files
+  and send data. The optional analyzer is advisory. Automatic secret redaction
+  and a content/privacy scan of output are not integrated. Output intervals
+  are not verified command boundaries or exit codes.
 
-Prozesse unter derselben Benutzerkennung sind keine starke Dateisystemisolation.
-Der bewusst geteilte Chat-Code ist eine Bearer-Bindung, keine vom Provider
-kryptografisch bestätigte Chat-ID. Details und Remote-TLS-/Pinning-Verhalten
-stehen im [Sicherheitsmodell der Betriebsanleitung](tests/Local_Integration_README.md#sicherheitsmodell-und-präzisierte-grenzen).
+Processes with the same OS identity are not a strong file-isolation boundary.
+Use a properly isolated bridge on sensitive systems. The human-shared chat
+code is a bearer binding, not a cryptographically attested provider chat ID.
+Pairing codes, chat codes and tunnel credentials are separate secrets.
+See the [security model and operating limits](tests/Local_Integration_README.md#sicherheitsmodell-und-präzisierte-grenzen).
 
-## Terminal-Lebenszyklus: Detach gegenüber Ende
+## Terminal lifecycle: detach versus exit
 
-Das Controllerfenster und das Terminalfenster sind getrennte Systeme. Der Status
-im Controller kann die konkrete Ursache eines Endes nicht immer unterscheiden.
+The controller and system terminal are separate. Closing the controller
+detaches output capture only; a still-running shell and its commands remain
+manually usable, and that terminal is not subsequently recaptured. Opening a
+terminal again starts a new helper and terminal.
 
-- **Controllerfenster schließen (Detach):** Der Controller meldet dem Helfer ein
-  sauberes Detach und beendet nur die Output-Erfassung. Die Shell im
-  Terminalfenster und laufende Commands laufen weiter; das Fenster bleibt voll
-  manuell bedienbar und wird nie wieder erfasst. Ein erneutes „Terminal öffnen“
-  startet ein neues Terminal samt Helfer.
-- **Terminalfenster schließen:** Der Helfer erhält SIGHUP und beendet sich; beim
-  Aufräumen versucht er, die Shell und die aktuelle Vordergrund-Prozessgruppe
-  gestaffelt zu beenden (SIGHUP, dann SIGTERM, dann SIGKILL). Prozesse, die sich
-  selbst abgekoppelt haben (z. B. per nohup/setsid/disown), werden von diesen
-  Signalen nicht erfasst; ob sie weiterlaufen, hängt von ihrer eigenen Abkopplung
-  ab.
-- **Shell-Ende (`exit`, EOF):** Der Helfer meldet dem Controller das Ende und
-  beendet sich.
+Closing the terminal sends SIGHUP to the helper; it tries to terminate the
+shell and current foreground process group in stages (SIGHUP, SIGTERM, SIGKILL).
+Processes that deliberately detached themselves (e.g. nohup/setsid/disown)
+may continue. Shell exit or EOF ends the helper. If the controller remains
+open, it shows Terminal disconnected without asserting the exact cause.
 
-Bleibt das Controllerfenster offen, zeigt der Status nach Shell-Ende oder
-Verbindungsverlust „Terminal getrennt“; er behauptet keine bestimmte Ursache, weil
-der Controller sie nicht sicher kennt. Beim Schließen des Controllerfensters
-(Detach) endet die Anwendung selbst – es bleibt kein Controller-Status sichtbar.
+<a id="voraussetzungen"></a>
 
-## Voraussetzungen
+## Requirements
 
-| Bereich | Voraussetzungen |
+| Component | Requirements |
 |---|---|
-| Lokaler Controller | Unix, Python ≥ 3.11, Bash, Tkinter und grafische Sitzung |
-| Linux-Terminalstart | `xfce4-terminal` mit nativem Copy/Paste-Kontextmenü; Debian-Paketnamen siehe unten |
-| macOS-Terminalstart | Terminal.app und `/usr/bin/osascript`; ggf. Automation-Erlaubnis. Native Abnahme ist nicht belegt. |
-| Lokale oder Remote-Bridge | Nur Python-Standardbibliothek im selben Python, das die Bridge startet |
-| Remote-Kopplung / TLS | Zusätzlich `cryptography` auf den beteiligten Python-Seiten |
-| OpenAI-Tunnel | Separater offizieller Tunnel-Client und eigene Tunnel-/Runtime-Konfiguration; siehe Setup-Anleitung |
+| Local controller | Unix, Python ≥ 3.11, Bash, Tkinter, graphical session |
+| Linux terminal | `xfce4-terminal` with native copy/paste context menu |
+| macOS terminal | Terminal.app and `/usr/bin/osascript`, Automation permission if needed. Native acceptance is not established. |
+| Local / remote bridge | Python standard library |
+| Remote pairing / TLS | `cryptography` in the relevant Python installation |
+| OpenAI tunnel | Separate official client with your own tunnel/runtime configuration |
 
-Der lokale Controller und die Bridge verwenden neben Tkinter (Controller) und
-cryptography (Remote-TLS-Zertifikatsgenerierung) die Python-Standardbibliothek.
-Python-Abhängigkeiten werden nicht automatisch installiert. Der lokale
-Tunnel-Setup-Flow kann den separaten Client auf den unterstützten Plattformen
-finden bzw. installieren; Details und Grenzen stehen in der Betriebsanleitung.
+Python dependencies are not automatically installed. The local tunnel setup
+can locate or install the separate supported client; its prerequisites and
+limitations are covered in the operating guide.
 
-## Lokaler Start aus dem Quellverzeichnis
+## Start from a source checkout
 
-Die Anwendung hat einen einzelnen Python-Einstieg:
-[`admin_in_the_loop.py`](admin_in_the_loop.py). Die folgenden Befehle werden im
-Repository-Verzeichnis ausgeführt. Es wird kein separates Anwendungspaket oder
-Installer vorausgesetzt.
-
-Für eine Debian-Desktop-Umgebung beschreibt die bestehende Anleitung:
+The only Python application entry point is
+[`admin_in_the_loop.py`](admin_in_the_loop.py).
+On Debian-based desktop systems, for example:
 
 ```bash
 sudo apt install python3 python3-tk xfce4-terminal
 python3 admin_in_the_loop.py
-```
-
-Ohne Option startet die GUI; `python3 admin_in_the_loop.py --gui` ist ebenfalls
-gültig. Das echte Terminal öffnet sich über „Terminal öffnen“ als separates
-Systemterminal. Der [lokale Probelauf ohne AI](tests/Local_Integration_README.md#oberfläche-und-lokaler-probelauf)
-führt durch Vorschlag, Review und die getrennten Freigaben.
-
-Für Remote-Kopplung und TLS zusätzlich:
-
-```bash
+# Remote pairing / TLS also requires:
 sudo apt install python3-cryptography
 ```
 
-Diese Paketbefehle sind keine Behauptung einer abgeschlossenen Debian-Abnahme.
-Unter macOS müssen Python ≥ 3.11, Tkinter und die benötigten Netzwerkbibliotheken
-im verwendeten Python vorhanden sein; hier wird kein ungeprüfter macOS-Installer
-angegeben. Weitere Hinweise stehen unter
-[Voraussetzungen und Start](tests/Local_Integration_README.md#voraussetzungen-und-start).
+The default starts the GUI; `--gui` is equivalent. `--bridge` starts just the
+headless bridge, as described in the [operating guide](tests/Local_Integration_README.md).
+Open the separate terminal with the GUI. A local trial without AI demonstrates
+the two approval paths. Under Qubes run the controller in the intended app Qube.
+These package commands are not a claim of native Debian or macOS acceptance.
 
-## AI-Verbindung und Secure-Tunnel-Setup
+## Connect AI / Secure MCP Tunnel
 
-Die vorhandene [Anleitung für lokale Bridge und OpenAI-Tunnel](tests/Local_Integration_README.md#lokale-bridge-und-openai-tunnel)
-beschreibt Tunnel-ID, separaten Runtime API key, Einrichtung über „Lokal“,
-Client-Installation, Chatbindung und den manuellen Round-Trip-Nachweis.
-Provider-Links stehen in dieser Anleitung; dieses README ergänzt keine
-unbelegten Setup-URLs.
+The [local bridge and tunnel setup](tests/Local_Integration_README.md#lokale-bridge-und-openai-tunnel)
+explains tunnel ID, restricted runtime key, local setup, client installation,
+chat binding and an actual round-trip check. For another host or Qube use the
+[remote bridge / gateway guide](tests/Local_Integration_README.md#remote-bridge--gateway).
+Bridge and tunnel are separate processes; the official tunnel client is not
+bundled into the Python application.
 
-Für einen getrennten Betriebsort gibt es die
-[Remote-Bridge-/Gateway-Anleitung](tests/Local_Integration_README.md#remote-bridge--gateway).
-Bridge und Tunnel sind separate Prozesse; der Tunnel-Client ist nicht in der
-Python-Anwendungsdatei enthalten.
+## Documentation and tests
 
-## Dokumentation und Prüfungen
+- [Current feature guide (English)](doc/CURRENT_FEATURES.md)
+- [Operations, interfaces and test commands](tests/Local_Integration_README.md) (German technical reference)
+- [Connection setup and screenshots](doc/CONNECTION_UX.md)
+- [Review layout examples](doc/REVIEW_LAYOUT.md)
+- [Optional sh-guard analyzer](doc/SH_GUARD.md)
+- [AI orchestration skill (English)](skill/SKILL.md) — workflow guidance, not a security boundary
+- [Changelog](CHANGELOG.md)
+- [Historical concept v0.7](doc/Admin-in-the-Loop_Konzept_V0.7.md) ·
+  [implementation status](IMPLEMENTATION_STATUS.md) ·
+  [MVP 0.8 test report](tests/MVP_0.8_TEST_REPORT.md) ·
+  [historical v0.0.1 release preparation](doc/RELEASE_V0.0.1.md)
+- [Branding assets](doc/assets/branding/README.md)
 
-- [Aktueller Funktionsumfang und Upstream-Übersicht (English)](doc/CURRENT_FEATURES.md)
-- [Betriebsanleitung, Schnittstellen und Testbefehle](tests/Local_Integration_README.md)
-- [Produkt-/Konzeptreferenz V0.7](doc/Admin-in-the-Loop_Konzept_V0.7.md)
-- [Historischer Implementierungsstand](IMPLEMENTATION_STATUS.md)
-- [Historischer MVP-0.8-Testbericht](tests/MVP_0.8_TEST_REPORT.md)
-- [Orchestrator-Skill-Beilage](skill/SKILL.md) – Bedienhilfe, keine Sicherheitsbarriere
-- [Branding-Assets und Hintergrundvarianten](doc/assets/branding/README.md)
-- [Changelog / aktuelle Testversion](CHANGELOG.md)
-- [Historische v0.0.1-Release-Vorbereitung](doc/RELEASE_V0.0.1.md)
+The project remains a development MVP, not suitable for claims of certified
+critical-infrastructure safety. Local and simulated tests exercise numerous
+approval, transport and recovery cases. Native Qubes/macOS/Debian desktop
+acceptance, real hosted ChatGPT/OpenAI round trips and optional official
+tunnel-binary checkpoints are distinct evidence; old screenshots and reports
+do not establish those checks for this version. The Mac preview is not
+integrated. The historical status and concept documents are not current
+parallel task lists.
 
-Aktuelle Arbeit und Abnahmen werden im Taskboard geführt; historische
-Statusdateien und Berichte sind keine laufenden Aufgabenlisten.
+```bash
+python3 admin_in_the_loop.py --self-test
+python3 tests/test_connected_mvp.py
+python3 tests/test_local_setup.py
+python3 tests/test_connection_recovery.py
+python3 tests/test_chat_binding_review_fixes.py
+```
 
-## Lizenz
+GUI checks require Tk and a suitable display; see the linked operating guide
+for commands and environment requirements.
 
-Die vorhandene [`LICENSE`](LICENSE) enthält die MIT License,
-Copyright © 2026 Geektank Labs.
+## License
+
+[MIT License](LICENSE), copyright © 2026 Geektank Labs.
