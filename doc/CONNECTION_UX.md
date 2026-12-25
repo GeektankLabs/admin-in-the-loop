@@ -1,17 +1,18 @@
 # Bridge, Secure Tunnel und AI-Chat verbinden
 
-Entwicklungsstand 0.9.18. Das Fenster „AI / MCP — Verbindung einrichten“ trennt
+Aktueller Textstand: v0.9.38. Die Beispielbilder zeigen den historischen Layoutstand v0.9.18 (siehe Herkunft unten). Das Fenster „AI / MCP — Verbindung einrichten“ trennt
 drei Zustände: die authentifizierte Bridge-Verbindung, den OpenAI Secure MCP
 Tunnel und die bewusst gewählte Chatbindung. Ein verbundener Tunnel beweist noch
 keinen vollständigen Austausch mit dem AI-Chat.
 
 ## Was beim App-Start passiert
 
-Eine gespeicherte Remote-Verbindung wird einmalig automatisch mit ihrem
+Das Hauptfenster wird vor der automatischen Wiederherstellung vollständig aufgebaut.
+Eine gespeicherte Remote-Verbindung wird automatisch mit ihrem
 bisherigen Zertifikats-Pin und Controller-Zugang wiederverbunden. Die Bridge
 kann im anderen Qube oder auf einem Gateway bereits weiterlaufen. Die App
 verwendet diese bestehende Einrichtung; sie fordert keinen neuen Kopplungscode
-an und rotiert keinen Chat-Code. Die authentifizierte Verbindung prüft auch den
+an; ein abgelaufener Chat-Code kann nach bestätigter Wiederherstellung einmalig erneuert werden. Die authentifizierte Verbindung prüft auch den
 Tunnelstatus, ohne den Einrichtungsdialog öffnen zu müssen. Nach bestätigtem
 Controller-Kontakt stößt die Bridge einen frischen Healthcheck ihres eigenen
 Tunnel-Clients an. Gesunde Clients werden weiterverwendet; ein behebbar
@@ -52,9 +53,28 @@ mit unverändertem State-Verzeichnis neu starten.
 
 ![Gespeicherte Verbindung wiederherstellen](assets/connection-ux/06-wiederherstellen.png)
 
+### Grenzen der aktuellen Wiederherstellung (v0.9.24–0.9.28)
+
+Ein bewusster Retry zeigt sofort eine neue Versuchsnummer und den konkreten
+Fehlercode. Für unterbrochene, eindeutig eigene Qubes-Forwarder und bestimmte
+vorübergehende Verbindungsfehler gibt es höchstens zwei zusätzliche Versuche,
+mit kurzer Wartezeit und maximal 30 Sekunden Vorbereitung pro Versuch.
+Dual-Stack-Listener werden anhand bestätigter Prozesseigentümerschaft erkannt.
+Ein eindeutig erkannter lokaler Portkonflikt kann einmal einen freien Port zum
+gleichen Ziel-Qube und Remote-Port verwenden, nur für diese Sitzung; gespeicherte
+URL, HTTP-Host, TLS-Hostname/PIN und Kopplung bleiben unverändert. Fremde
+Listener werden nie übernommen oder beendet. Unsichere Identität, Auth- oder
+Pinfehler stoppen die Automatik. Ein beendeter Gesamtprozess muss neu gestartet
+werden; die App diagnostiziert damit nicht automatisch seine Beendigungsursache.
+
+Bei abgelaufenem Chat-Code kann nach bestätigter Wiederherstellung eine
+einmalige Erneuerung erfolgen; der Admin teilt den neuen Code bewusst dem
+gewünschten Chat mit. Die lokale Bridge-/Tunnelbereitschaft ist kein Beweis,
+dass die Werkzeuge im richtigen AI-Chat verfügbar sind.
+
 ## Beispiel: personal → ai-bridge → OpenAI → Chat
 
-**Herkunft der Bilder:** Diese Screenshots wurden aus den aktuellen Tk-Widgets
+**Herkunft der Bilder:** Diese Screenshots wurden aus den damaligen Tk-Widgets
 der Anwendung unter Linux gerendert. Qubes-Erkennung, Bridge-/Tunnelzustände,
 Fingerprint, Codes und Zugangsfelder sind ausdrücklich kontrollierte
 Beispieldaten. Es wurde keine Qubes-Verbindung, kein externer Tunnel und keine

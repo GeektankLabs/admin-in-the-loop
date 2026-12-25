@@ -1,14 +1,14 @@
-# Admin in the Loop – v0.9.25 (persönliche Testversion)
+# Admin in the Loop – v0.9.38 (Entwicklungsversion)
 
 **AI assists, Admin decides.**
 
 Command-Vorschläge und ausgewählte Terminalausgabe werden vor jeder Übergabe vom Benutzer geprüft.
 
-Stand des beschriebenen MVP: 30. September 2026. Die bisherige lokale Integration wurde um Bridge, MCP, OpenAI-Tunnelsteuerung und Remote-Kopplung erweitert. Die damals getroffenen GUI-Entscheidungen sind umgesetzt. Diese Anleitung ersetzt die frühere Offline-Anleitung. Produkt-/Konzeptentscheidungen stehen in [`doc/Admin-in-the-Loop_Konzept_V0.7.md`](../doc/Admin-in-the-Loop_Konzept_V0.7.md); alle aktive Implementierungs-, Validierungs- und Abnahmearbeit wird ausschließlich im Taskboard geführt. Diese Anleitung und die historischen Status-/Vorschlagsdateien sind keine parallelen Todo-Listen.
+Stand der Anleitung: v0.9.38; die historischen MVP-Abnahmen datieren vom 30. September 2026. Die bisherige lokale Integration wurde um Bridge, MCP, OpenAI-Tunnelsteuerung und Remote-Kopplung erweitert. Die damals getroffenen GUI-Entscheidungen sind umgesetzt. Diese Anleitung ersetzt die frühere Offline-Anleitung. Produkt-/Konzeptentscheidungen stehen in [`doc/Admin-in-the-Loop_Konzept_V0.7.md`](../doc/Admin-in-the-Loop_Konzept_V0.7.md); alle aktive Implementierungs-, Validierungs- und Abnahmearbeit wird ausschließlich im Taskboard geführt. Diese Anleitung und die historischen Status-/Vorschlagsdateien sind keine parallelen Todo-Listen.
 
 ## Versionen und Versionsregel
 
-Kanonische Version: `APP_VERSION` in `admin_in_the_loop.py` (aktuell **0.9.25**); die headless Bridge zeigt dieselbe Version (`BRIDGE_SERVER_INFO`, Konsolen-Startzeile) und der GUI-Fenstertitel führt sie ebenfalls. Jeder neue ausgelieferte Programmstand erhöht mindestens den Patch-Stand (keine undokumentierten Stände); `--version` gibt die Version zeilenweise aus. Tests pinnen die Konsistenz beider Kopien.
+Kanonische Version: `APP_VERSION` in `admin_in_the_loop.py` (aktuell **0.9.38**); die headless Bridge zeigt dieselbe Version (`BRIDGE_SERVER_INFO`, Konsolen-Startzeile) und der GUI-Fenstertitel führt sie ebenfalls. Jeder neue ausgelieferte Programmstand erhöht mindestens den Patch-Stand (keine undokumentierten Stände); `--version` gibt die Version zeilenweise aus. Tests pinnen die Konsistenz beider Kopien.
 
 Einzeldatei-Download und `update [GITHUB_USER [BRANCH]]` stehen im
 [Root-README](../README.md#einfach-aktualisieren). Standard ist GeektankLabs/main;
@@ -36,6 +36,19 @@ Prüfnachweis](../doc/RELEASE_V0.9.21.md).
 Beim manuellen Umschalten eines offenen Commands wird ein neuer Review erzeugt;
 das vorherige Freigabeobjekt wird ungültig. Ein automatischer Standardwechsel
 beim Terminalstart betrifft dagegen nur neue Vorgänge. [Prüfnachweis v0.9.22](../doc/RELEASE_V0.9.22.md).
+
+Aktuell ab v0.9.26–0.9.38: begrenzte Wiederherstellung eigener
+Qubes-Weiterleitungen (inkl. Dual-Stack und sitzungsbezogenem Ausweichport
+bei eindeutigem Portkonflikt), tatsächlicher Recovery-Fehlercode, Ausgabeabruf
+mit Textbereinigung nach erfolgreichem Antwortschreiben, Kontopfad `HOME`
+und Benutzerprogramm-Pfade, sichtbares Hauptfenster vor Bridge-Recovery
+sowie erneute lokale Review des zuletzt übernommenen MCP-Befehls.
+Die genauen Grenzen stehen in [CURRENT_FEATURES.md](../doc/CURRENT_FEATURES.md)
+und im [Changelog](../CHANGELOG.md). Controller und Bridge bei einem Upgrade
+auf denselben Programmstand bringen und separat neu starten. Seit v0.9.30
+ist das Lesen mit anschließendem expliziten ACK aus v0.9.29 nur noch ein
+Kompatibilitätsweg; der Normalfall konsumiert den freigegebenen Text beim
+erfolgreichen Antwortschreiben.
 
 ## Dateien und Architektur
 
@@ -307,11 +320,23 @@ Ein fremder oder anders gefilterter Cursor liefert `invalid_cursor` mit
 
 Output wird exakt einmal als eigener Text-Contentblock übertragen. Der erste Block und `structuredContent` enthalten Metadaten; `text_content_index` benennt den jeweiligen Textblock. Dadurch bleibt Output auch bei Hosts verfügbar, die `structuredContent` ignorieren, ohne den Nutztext doppelt zu übertragen.
 
+## Letzten übernommenen MCP-Befehl erneut prüfen (v0.9.38)
+
+**Letzten Befehl laden** verwendet den ursprünglichen, bereits bestätigt
+übernommenen Vorschlag der aktuellen Bridge-Bindung, solange er nicht
+abgelaufen ist. Die Funktion ist bei laufender Übernahme/Übertragung
+gesperrt; im Terminalmodus ist eine verbundene lokale Sitzung nötig.
+Sie ersetzt den lokalen Review (einschließlich einer Rücklage), verwirft
+die offene Rückgabe und erzeugt einen neuen Review mit ursprünglicher
+Vorschlags-ID und Ablaufzeit. Die erneute Übergabe erfordert einen neuen
+bewussten Freigabeschritt. Sie ist weder eine persistente History noch
+eine automatische Wiederholung bei ungewisser Zustellung.
+
 ## Vorschlags-Lifecycle, Review-Stage und eine offene Rückgabe (W2/M5)
 
 Ein bridge-gebundener Vorschlag wird **asynchron** übernommen: Klick „← Prüfen“ erzeugt `TAKE_PENDING` („Übernahme wird bestätigt…“), erst die Bridge-Bestätigung konstruiert den lokalen Review. Take und AI-Rücknahme werden auf der Bridge atomar entschieden – genau eine Seite gewinnt. Verwerfen während `TAKE_PENDING` stellt den vorherigen Zustand exakt wieder her und entwertet die lokale Nonce; ein später ACK wird ignoriert, die Bridge-Zeile bleibt `TAKEN` (kein Zurückdrehen, ehrlicher verwaister Zustand bis zum 24-h-Ablauf).
 
-Die Review-Stage enthält **höchstens einen** Inhalt: entweder einen neuen Kommandovorschlag oder die Ausgabeprüfung des vorherigen Kommandos. Daneben gilt: **höchstens eine offene Rückgabe** bereits übergebener Kommandos, geführt über einen flüchtigen lokalen Datensatz (`open_return`), der bei bestätigter Terminal-Übergabe entsteht und nur durch erfolgreichen Output-Versand oder die ausdrückliche Aktion „ohne Rückgabe abschließen“ endet. Ein neuer Kommandovorschlag darf bei freier Stage auch dann geprüft werden, wenn noch eine Rückgabe offen ist – **tatsächlich ans Terminal gesendet** wird er erst, wenn die offene Rückgabe abgeschlossen ist, er selbst explizit freigegeben wurde und Terminalbereitschaft besteht. `TRANSFERRED` bedeutet weiterhin nur Byte-Übergabe, nie Ausführungsende; unklare Übergaben (`TRANSFER_UNCERTAIN`) sperren neue Sendevorgänge bis zur menschlichen Klärung und werden nie automatisch wiederholt. Eine „belegte Nichtzustellung“ gibt es nicht: fehlgeschlagene Schreibversuche bleiben ungewiss.
+Die Review-Stage enthält **höchstens einen** Inhalt: entweder einen neuen Kommandovorschlag oder die Ausgabeprüfung des vorherigen Kommandos. Daneben gilt: **höchstens eine offene Rückgabe** bereits übergebener Kommandos, geführt über einen flüchtigen lokalen Datensatz (`open_return`), der bei bestätigter Terminal-Übergabe entsteht und durch erfolgreichen Output-Versand oder ausdrückliche Bedieneraktionen („ohne Rückgabe abschließen“ bzw. „Letzten Befehl laden“) endet. Ein neuer Kommandovorschlag darf bei freier Stage auch dann geprüft werden, wenn noch eine Rückgabe offen ist – **tatsächlich ans Terminal gesendet** wird er erst, wenn die offene Rückgabe abgeschlossen ist, er selbst explizit freigegeben wurde und Terminalbereitschaft besteht. `TRANSFERRED` bedeutet weiterhin nur Byte-Übergabe, nie Ausführungsende; unklare Übergaben (`TRANSFER_UNCERTAIN`) sperren neue Sendevorgänge bis zur menschlichen Klärung und werden nie automatisch wiederholt. Eine „belegte Nichtzustellung“ gibt es nicht: fehlgeschlagene Schreibversuche bleiben ungewiss.
 
 Statt stiller Überschreibung öffnen konfliktauslösende Aktionen einen richtungsbezogenen Dialog mit neutralem, voreingestelltem „Abbrechen“:
 
@@ -372,6 +397,6 @@ sudo apt install xvfb xauth xfce4-terminal python3-tk
 xvfb-run -a -s '-screen 0 1920x1080x24' python3 tests/gui_smoke_test.py
 ```
 
-**86 Tests bestanden:** 49 bestehende, 36 Netzwerk-/Integrationstests, ein GUI-Test. Die Tunneltests verwenden das reale OpenAI-Binary und eine lokale simulierte Kontrollplattform; keine OpenAI-Credentials. Prüfumgebung Ubuntu 24.04, Linux x86_64, Python 3.12.14, aiohttp 3.13.5, cryptography 46.0.0, Tk 9.0.4, xterm 390. Protokolle liegen bei; Details in `MVP_0.8_TEST_REPORT.md`.
+**Historischer Nachweis für MVP 0.8 (nicht v0.9.38): 86 Tests bestanden:** 49 bestehende, 36 Netzwerk-/Integrationstests, ein GUI-Test. Die Tunneltests verwenden das reale OpenAI-Binary und eine lokale simulierte Kontrollplattform; keine OpenAI-Credentials. Prüfumgebung Ubuntu 24.04, Linux x86_64, Python 3.12.14, aiohttp 3.13.5, cryptography 46.0.0, Tk 9.0.4, xterm 390. Protokolle liegen bei; Details in `MVP_0.8_TEST_REPORT.md`.
 
 Die im Testbericht und in der damaligen Statusdatei genannten Lücken (echte ChatGPT-/OpenAI-Verbindung, native macOS-/Terminal.app- und Debian-Abnahme, Qubes-/Gateway-Isolation sowie reale SSH-/sudo-/TUI-Proben) beschreiben den dokumentierten historischen Abnahmestand, keine aktuelle To-do-Liste. Aktuelle offene Arbeit, Prioritäten und Ticketzustände werden ausschließlich im Taskboard gepflegt; die Statusdatei und das Vorschlagsdokument dienen nur als historische Implementierungs-/Evidenz- beziehungsweise Migrationsreferenz.

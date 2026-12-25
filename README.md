@@ -16,11 +16,19 @@ weitergegeben. Das Terminal bleibt unabhängig manuell bedienbar.
 
 ## Aktuelle persönliche Testversion
 
-**v0.9.38 ist die aktuelle persönliche Testversion auf `geco91/main`.**
+**v0.9.38 ist die aktuelle Entwicklungsversion auf `geco91/main`.**
+Der Fork ist noch nicht mit dem Original-Repository zusammengeführt.
+Eine kompakte englische Übersicht für Anwender und Upstream-Maintainer
+(Feature-Matrix, Upgrade- und Prüfhinweise) steht in
+[Current feature guide (v0.9.38)](doc/CURRENT_FEATURES.md).
 Rechts lädt **Letzten Befehl laden** den zuletzt zur Review übernommenen
 MCP-Befehl in seiner ursprünglichen Fassung. Die Aktion ersetzt die aktuelle
 Review und verwirft eine Rücklage und eine offene Rückgabe. Die neue Review
-benötigt eine eigene Freigabe.
+benötigt eine eigene Freigabe. Die Funktion ist nur für den zuletzt
+bestätigt übernommenen MCP-Vorschlag in derselben Bridge-Bindung verfügbar,
+solange der Vorschlag nicht abgelaufen ist und keine Übernahme oder
+Übertragung läuft. Im Terminalmodus muss außerdem die lokale Sitzung bereit
+sein. Sie ist kein persistenter Verlauf und führt nichts automatisch aus.
 
 Das Hauptfenster wird vor der automatischen Wiederherstellung der Bridge-Verbindung aufgebaut.
 Im lokalen Terminal setzt AITL `HOME` aus dem Betriebssystemkonto. Der Suchpfad
@@ -48,8 +56,7 @@ dem nächsten App-Start. Eine laufende Review bleibt dabei erhalten.
 Ein weiterer Command-Vorschlag bei offener Command-Review wird hellorange
 angezeigt. UI und Bridge melden beide 0.9.38. Bestehende Einzeldatei-Installationen mit
 `python3 admin_in_the_loop.py update geco91` aktualisieren und die jeweilige App
-bzw. Bridge anschließend selbst neu starten. Die folgenden Downloadlinks
-verweisen weiterhin auf den getaggten Stand v0.9.23.
+bzw. Bridge anschließend selbst neu starten. Die Downloadsektion unterscheidet den aktuellen Entwicklungsstand vom älteren Tag v0.9.23.
 Links im Terminalbereich wird die Rückgabeprüfung eingestellt, rechts im AI-Bereich
 die Befehlsprüfung. Die Mitte bleibt für Code/Ausgabe und die passenden Prüfreiter
 mit Ampel und Befundzahl frei. [Echte Beispielansichten](doc/REVIEW_LAYOUT.md).
@@ -90,22 +97,35 @@ State-Verzeichnis neu starten. Gespeicherte Kopplung und Credentials bleiben erh
 
 ## Herunterladen und ausprobieren
 
-[Python-Datei v0.9.23 herunterladen](https://raw.githubusercontent.com/geco91/admin-in-the-loop/refs/tags/v0.9.23/admin_in_the_loop.py) ·
-[Gesamtes Repository als ZIP](https://github.com/geco91/admin-in-the-loop/archive/refs/tags/v0.9.23.zip)
+**Entwicklungsstand v0.9.38 (geco91/main):**
+[Python-Datei aus dem geprüften Programmcommit](https://raw.githubusercontent.com/geco91/admin-in-the-loop/7ea62dce6e501163d937cf7447ee9b2fecdb3338/admin_in_the_loop.py) ·
+[Aktueller Quellstand als ZIP](https://github.com/geco91/admin-in-the-loop/archive/refs/heads/main.zip).
 
-Die einzelne Python-Datei genügt für die Anwendung; Tests und Dokumentation
-liegen zusätzlich im ZIP. In einem eigenen, leeren Verzeichnis herunterladen:
+Die einzelne Python-Datei genügt für Controller und Bridge; das ZIP enthält
+zusätzlich die Dokumentation und Tests. Der feste Commit enthält den in
+dieser Anleitung beschriebenen Programmstand. `main` kann sich weiterentwickeln.
+
+In einem eigenen, leeren Verzeichnis herunterladen und die Version prüfen:
 
 ```bash
 curl --fail --location --proto '=https' --tlsv1.2 \
-  https://raw.githubusercontent.com/geco91/admin-in-the-loop/refs/tags/v0.9.23/admin_in_the_loop.py \
+  https://raw.githubusercontent.com/geco91/admin-in-the-loop/7ea62dce6e501163d937cf7447ee9b2fecdb3338/admin_in_the_loop.py \
   --output admin_in_the_loop.py
+python3 admin_in_the_loop.py --version
+# Admin in the Loop 0.9.38
 python3 admin_in_the_loop.py
 ```
 
-Python ≥ 3.11, Tkinter und XFCE Terminal müssen vorhanden sein; für Remote-TLS
-zusätzlich `cryptography`. Debian-Paketbefehle stehen unter [Voraussetzungen](#voraussetzungen).
-Unter Qubes wird die Controller-App im vorgesehenen App-Qube gestartet.
+Der ältere getaggte Stand [v0.9.23](https://github.com/geco91/admin-in-the-loop/tree/v0.9.23)
+ist weiterhin verfügbar ([Python-Datei](https://raw.githubusercontent.com/geco91/admin-in-the-loop/refs/tags/v0.9.23/admin_in_the_loop.py),
+[ZIP](https://github.com/geco91/admin-in-the-loop/archive/refs/tags/v0.9.23.zip)),
+enthält jedoch nicht die nachfolgenden Funktionen. Es wird kein neuer Tag
+oder Upstream-Release behauptet.
+
+Python ≥ 3.11, Tkinter und ein Systemterminal müssen vorhanden sein; für
+Remote-TLS zusätzlich `cryptography`. Debian-Paketbefehle stehen unter
+[Voraussetzungen](#voraussetzungen). Unter Qubes wird der Controller im
+vorgesehenen App-Qube gestartet.
 
 ## Einfach aktualisieren
 
@@ -183,16 +203,17 @@ Nach dem Update ein neues Terminal öffnen, damit diese Startkonfiguration gilt.
 
 ### Vorschlag vorhanden, aber „Prüfen“ ausgegraut?
 
-Die lokale Terminalsitzung muss verbunden sein. Nach einem App-Neustart kann
-die gespeicherte Bridge bereits wieder verbunden sein, während links noch
-„Terminal öffnen“ angeboten wird. Zuerst dieses Terminal öffnen; anschließend
-wird „Prüfen“ freigeschaltet. Ein Vorschlag wird dabei nicht ausgeführt.
+Der Status benennt den aktuellen Sperrgrund. Im **Terminalmodus** muss das
+lokale Terminal verbunden sein. Im **Zwischenablage-Modus** ist keine Shell
+erforderlich: Ein Vorschlag lässt sich bereits übernehmen, bearbeiten und
+bewusst kopieren. Das Öffnen des Terminals oder des Reviews führt nichts aus.
 
-Der Vorschlagsstatus nennt ab v0.9.16 den jeweiligen Sperrgrund: fehlendes oder
-startendes Terminal, laufende Übernahme/Übertragung oder ein bereits aktiver
-Commandreview. Einen aktiven Commandreview zuerst freigeben oder verwerfen.
-Eine offene Ausgabeprüfung lässt sich weiterhin über den bestehenden Dialog
-verlassen, um den neuen Vorschlag zu prüfen.
+Eine laufende Übernahme/Übertragung oder ein aktiver Commandreview sperrt
+weitere Übernahmen. Ein weiterer wartender Vorschlag wird hellorange angezeigt,
+ersetzt aber den offenen Review nicht. Einen aktiven Commandreview zuerst
+freigeben oder verwerfen; eine offene Ausgabeprüfung kann bewusst verlassen
+werden. **Letzten Befehl laden** ist davon getrennt: eine explizite neue Review,
+keine Wiederholung der früheren Freigabe.
 
 Die Anwendung bleibt ein früher MVP, keine Abnahme für kritische Infrastruktur.
 „Konzept V0.7“, „MVP 0.8“ und der alte v0.0.1-Veröffentlichungsentwurf sind
@@ -325,6 +346,7 @@ Python-Anwendungsdatei enthalten.
 
 ## Dokumentation und Prüfungen
 
+- [Aktueller Funktionsumfang und Upstream-Übersicht (English)](doc/CURRENT_FEATURES.md)
 - [Betriebsanleitung, Schnittstellen und Testbefehle](tests/Local_Integration_README.md)
 - [Produkt-/Konzeptreferenz V0.7](doc/Admin-in-the-Loop_Konzept_V0.7.md)
 - [Historischer Implementierungsstand](IMPLEMENTATION_STATUS.md)

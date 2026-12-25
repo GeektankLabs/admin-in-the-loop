@@ -1,5 +1,10 @@
 # Changelog
 
+Die [aktuelle Feature-Übersicht (English)](doc/CURRENT_FEATURES.md) fasst
+den Stand 0.9.38 und die Unterschiede zum ursprünglichen Projekt zusammen.
+Historische Einträge beschreiben den jeweiligen Versionsstand, nicht zwingend
+den aktuellen Ablauf (insbesondere v0.9.29 → v0.9.30).
+
 ## 0.9.38 — Letzten MCP-Befehl erneut zur Review laden
 
 - **Letzten Befehl laden** erstellt eine frische Review mit der ursprünglichen
